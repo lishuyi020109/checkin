@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="减脂打卡">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f5f0eb">
+<title>减脂打卡</title>
+<!-- App icon for home screen shortcut -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%23e8633a'/%3E%3Ctext x='60' y='78' font-size='58' text-anchor='middle'%3E🔥%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #f5f0eb;
+  --bg2:      #efe9e2;
+  --card:     #ffffff;
+  --card2:    #faf7f4;
+  --text:     #2d2520;
+  --text2:    #7a6e67;
+  --text3:    #b5ada7;
+  --border:   rgba(45,37,32,0.08);
+  --border2:  rgba(45,37,32,0.14);
+  --accent:   #e8633a;
+  --accent2:  #f0a04a;
+  --green:    #5ab88a;
+  --blue:     #5b8fd4;
+  --purple:   #9b7fd4;
+  --rose:     #d45b7a;
+  --shadow:   0 2px 20px rgba(45,37,32,0.08);
+  --shadow2:  0 8px 40px rgba(45,37,32,0.12);
+  --r:        20px;
+  --r2:       14px;
+  --r3:       10px;
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html { scroll-behavior:smooth; }
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'Noto Sans SC',sans-serif;
+  min-height:100vh;
+  /* safe area for iPhone notch + home indicator */
+  padding-bottom:calc(90px + env(safe-area-inset-bottom));
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
+}
+
+/* ── HEADER ── */
+.hdr {
+  background:var(--card);
+  padding:calc(20px + env(safe-area-inset-top)) 20px 0;
+  position:sticky; top:0; z-index:200;
+  box-shadow:0 1px 0 var(--border);
+}
+.hdr-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:18px; }
+.hdr-greeting { font-size:12px; color:var(--text3); margin-bottom:3px; letter-spacing:0.04em; }
+.hdr-title { font-family:'Playfair Display',serif; font-size:24px; color:var(--text); line-height:1.1; }
+.hdr-title em { font-style:italic; color:var(--accent); }
+.hdr-ring { position:relative; width:56px; height:56px; flex-shrink:0; }
+.hdr-ring svg { transform:rotate(-90deg); }
+.hdr-ring-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.hdr-ring-pct { font-size:13px; font-weight:700; color:var(--accent); line-height:1; }
+.hdr-ring-label { font-size:8px; color:var(--text3); margin-top:1px; }
+
+/* week strip */
+.week-strip { display:flex; gap:4px; padding-bottom:16px; overflow-x:auto; scrollbar-width:none; }
+.week-strip::-webkit-scrollbar { display:none; }
+.wday { flex:1; min-width:36px; display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer; }
+.wday-label { font-size:10px; color:var(--text3); font-weight:500; }
+.wday-bubble { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:500; color:var(--text2); background:transparent; transition:all 0.2s; }
+.wday-bubble.today { background:var(--accent); color:#fff; box-shadow:0 4px 12px rgba(232,99,58,0.35); }
+.wday-bubble.done { background:var(--green); color:#fff; }
+.wday-bubble.selected { background:var(--bg2); color:var(--text); outline:2px solid var(--accent); }
+.wday-dot { width:4px; height:4px; border-radius:50%; background:transparent; }
+.wday-dot.active { background:var(--accent2); }
+
+/* ── NAV TABS ── */
+.nav { display:flex; background:var(--card2); margin:0 16px 16px; border-radius:var(--r); padding:4px; border:1px solid var(--border); }
+.nav-btn { flex:1; padding:9px 4px; border:none; background:transparent; border-radius:calc(var(--r) - 6px); font-family:'Noto Sans SC',sans-serif; font-size:13px; color:var(--text2); cursor:pointer; transition:all 0.2s; font-weight:400; }
+.nav-btn.active { background:var(--card); color:var(--text); font-weight:500; box-shadow:0 2px 8px var(--border2); }
+
+/* ── VIEWS ── */
+.view { display:none; padding:0 16px; }
+.view.active { display:block; }
+
+/* ── SECTION HEADERS ── */
+.sec-title { font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--text3); margin-bottom:10px; margin-top:4px; }
+
+/* ── HERO STATS (today card) ── */
+.hero-card {
+  background:linear-gradient(135deg, #e8633a 0%, #f0a04a 100%);
+  border-radius:var(--r);
+  padding:20px;
+  margin-bottom:14px;
+  position:relative;
+  overflow:hidden;
+}
+.hero-card::before {
+  content:'';
+  position:absolute; top:-30px; right:-20px;
+  width:120px; height:120px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.1);
+}
+.hero-card::after {
+  content:'';
+  position:absolute; bottom:-40px; right:30px;
+  width:80px; height:80px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.07);
+}
+.hero-date { font-size:12px; color:rgba(255,255,255,0.75); margin-bottom:4px; }
+.hero-status { font-family:'Playfair Display',serif; font-size:22px; color:#fff; margin-bottom:16px; line-height:1.2; }
+.hero-stats { display:flex; gap:8px; }
+.hero-stat { flex:1; background:rgba(255,255,255,0.18); border-radius:var(--r2); padding:10px 8px; text-align:center; backdrop-filter:blur(4px); }
+.hero-stat-val { font-size:18px; font-weight:700; color:#fff; line-height:1; }
+.hero-stat-label { font-size:10px; color:rgba(255,255,255,0.75); margin-top:3px; }
+.streak-pill { display:inline-flex; align-items:center; gap:5px; background:rgba(255,255,255,0.2); border-radius:20px; padding:5px 12px; font-size:12px; color:#fff; margin-top:12px; }
+
+/* ── CALENDAR ── */
+.cal-card { background:var(--card); border-radius:var(--r); padding:18px; margin-bottom:14px; box-shadow:var(--shadow); border:1px solid var(--border); }
+.cal-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.cal-nav-btn { width:34px; height:34px; border-radius:50%; border:1px solid var(--border2); background:var(--card2); color:var(--text); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+.cal-nav-btn:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+.cal-month-label { font-family:'Playfair Display',serif; font-size:18px; color:var(--text); }
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+.cal-dow { font-size:10px; color:var(--text3); text-align:center; padding:4px 0 8px; font-weight:600; letter-spacing:0.05em; }
+.cal-day {
+  aspect-ratio:1;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border-radius:50%;
+  cursor:pointer; font-size:13px; color:var(--text2);
+  transition:all 0.15s; gap:2px;
+  position:relative;
+}
+.cal-day:hover:not(.other-month) { background:var(--bg2); }
+.cal-day.today { background:var(--accent); color:#fff; font-weight:700; box-shadow:0 4px 12px rgba(232,99,58,0.3); }
+.cal-day.has-data { color:var(--text); font-weight:600; }
+.cal-day.selected:not(.today) { background:var(--bg2); outline:2px solid var(--accent); color:var(--text); }
+.cal-day.other-month { opacity:0.2; pointer-events:none; }
+.cal-dots { display:flex; gap:2px; }
+.cal-dot { width:4px; height:4px; border-radius:50%; }
+.cal-dot.meal { background:var(--accent); }
+.cal-dot.ex { background:var(--blue); }
+.cal-dot.wt { background:var(--green); }
+.cal-day.today .cal-dot { background:rgba(255,255,255,0.8); }
+.cal-legend { display:flex; gap:12px; justify-content:center; margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
+.cal-legend span { display:flex; align-items:center; gap:4px; font-size:11px; color:var(--text3); }
+.cal-legend i { display:inline-block; width:6px; height:6px; border-radius:50%; }
+
+/* ── DAY PANEL ── */
+.day-panel { background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); border:1px solid var(--border); overflow:hidden; margin-bottom:14px; }
+.dp-header {
+  padding:18px 18px 16px;
+  background:linear-gradient(135deg, #fdf6f0 0%, #fdeee4 100%);
+  border-bottom:1px solid var(--border);
+}
+.dp-header-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.dp-date { font-family:'Playfair Display',serif; font-size:18px; color:var(--text); }
+.dp-score-badge { background:var(--accent); color:#fff; border-radius:20px; padding:5px 14px; font-size:13px; font-weight:700; }
+.dp-4stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.dp-stat { background:rgba(255,255,255,0.7); border-radius:var(--r3); padding:8px 6px; text-align:center; border:1px solid var(--border); }
+.dp-stat-val { font-size:15px; font-weight:700; color:var(--text); line-height:1; }
+.dp-stat-label { font-size:9px; color:var(--text3); margin-top:3px; }
+
+.dp-section { padding:16px 18px; border-bottom:1px solid var(--border); }
+.dp-section:last-child { border-bottom:none; }
+.dp-section-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.dp-section-title { font-size:13px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:6px; }
+.dp-section-sub { font-size:12px; color:var(--accent); font-weight:600; }
+
+/* meal rows */
+.dp-meal-block { margin-bottom:12px; }
+.dp-meal-block:last-child { margin-bottom:0; }
+.dp-meal-name-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.dp-meal-tag { font-size:11px; font-weight:600; color:var(--text2); background:var(--bg2); border-radius:6px; padding:3px 8px; }
+.dp-meal-kcal-tag { font-size:11px; color:var(--accent); font-weight:600; }
+.dp-chips { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; }
+.dp-chip { display:inline-flex; align-items:center; gap:4px; background:var(--bg2); border:1px solid var(--border2); border-radius:20px; padding:4px 10px; font-size:12px; color:var(--text2); }
+.dp-chip-kcal { color:var(--accent); font-weight:600; }
+.dp-chip-del { color:var(--text3); cursor:pointer; font-size:13px; line-height:1; margin-left:2px; }
+.dp-chip-del:hover { color:var(--rose); }
+.dp-add-row { display:flex; gap:6px; margin-top:6px; }
+.dp-input { flex:1; background:var(--bg2); border:1.5px solid var(--border2); border-radius:var(--r3); color:var(--text); font-family:'Noto Sans SC',sans-serif; font-size:13px; padding:8px 12px; outline:none; transition:border-color 0.2s; }
+.dp-input:focus { border-color:var(--accent); background:var(--card); }
+.dp-add-btn { padding:8px 14px; background:var(--accent); border:none; border-radius:var(--r3); color:#fff; font-family:'Noto Sans SC',sans-serif; font-size:13px; cursor:pointer; white-space:nowrap; transition:opacity 0.2s; }
+.dp-add-btn:hover { opacity:0.85; }
+.dp-sugs { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+.dp-sug { font-size:11px; padding:3px 10px; border-radius:20px; border:1px solid var(--border2); background:var(--card); color:var(--text2); cursor:pointer; transition:all 0.15s; }
+.dp-sug:hover { border-color:var(--accent); color:var(--accent); background:rgba(232,99,58,0.05); }
+
+/* exercise rows */
+.dp-ex-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); }
+.dp-ex-row:last-child { border-bottom:none; }
+.dp-ex-check { width:22px; height:22px; border-radius:7px; border:1.5px solid var(--border2); background:transparent; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+.dp-ex-check.done { background:var(--blue); border-color:var(--blue); }
+.dp-ex-name { flex:1; font-size:13px; color:var(--text); }
+.dp-ex-sets { font-size:11px; color:var(--text3); }
+
+/* water cups */
+.dp-water-cups { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.dp-cup { width:36px; height:40px; border-radius:var(--r3); border:1.5px solid var(--border2); background:var(--bg2); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:all 0.2s; font-size:16px; }
+.dp-cup.filled { background:linear-gradient(180deg,#ddeeff,#bbd4f4); border-color:var(--blue); }
+
+/* weight input */
+.dp-wt-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.dp-wt-big { font-size:32px; font-weight:700; color:var(--accent); line-height:1; }
+.dp-wt-unit { font-size:14px; color:var(--text3); }
+.dp-wt-change { font-size:13px; font-weight:600; padding:3px 10px; border-radius:20px; }
+.dp-wt-change.down { background:rgba(90,184,138,0.15); color:var(--green); }
+.dp-wt-change.up { background:rgba(212,91,122,0.12); color:var(--rose); }
+.dp-wt-input { width:90px; background:var(--bg2); border:1.5px solid var(--border2); border-radius:var(--r3); color:var(--text); font-family:'Noto Sans SC',sans-serif; font-size:18px; font-weight:700; padding:7px 10px; text-align:center; outline:none; }
+.dp-wt-input:focus { border-color:var(--accent); background:var(--card); }
+.dp-save-btn { padding:8px 16px; background:var(--green); border:none; border-radius:var(--r3); color:#fff; font-family:'Noto Sans SC',sans-serif; font-size:13px; font-weight:700; cursor:pointer; }
+
+/* ── STATS VIEW ── */
+.stats-card { background:var(--card); border-radius:var(--r); padding:18px; margin-bottom:14px; box-shadow:var(--shadow); border:1px solid var(--border); }
+.history-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); cursor:pointer; transition:background 0.15s; }
+.history-item:last-child { border-bottom:none; }
+.history-item:hover { background:var(--bg2); margin:0 -18px; padding:12px 18px; border-radius:var(--r3); }
+.history-date { font-size:13px; font-weight:600; color:var(--text); min-width:48px; }
+.history-wt { font-size:11px; color:var(--text3); margin-top:2px; }
+.history-bars { flex:1; display:flex; flex-direction:column; gap:4px; }
+.hbar-row { display:flex; align-items:center; gap:6px; }
+.hbar-label { font-size:10px; color:var(--text3); width:24px; }
+.hbar-bg { flex:1; height:5px; background:var(--bg2); border-radius:3px; overflow:hidden; }
+.hbar-fill { height:100%; border-radius:3px; }
+.hbar-meal { background:var(--accent); }
+.hbar-ex { background:var(--blue); }
+.hbar-water { background:var(--green); }
+.history-score { font-size:18px; font-weight:700; color:var(--accent); min-width:30px; text-align:right; }
+
+/* ── BOTTOM NAV ── */
+.bottom-bar {
+  position:fixed; bottom:0; left:0; right:0;
+  background:rgba(245,240,235,0.92);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--border);
+  padding:10px 20px calc(14px + env(safe-area-inset-bottom));
+  padding-left:calc(20px + env(safe-area-inset-left));
+  padding-right:calc(20px + env(safe-area-inset-right));
+}
+.bottom-stats { display:flex; align-items:center; justify-content:space-between; }
+.bstat { flex:1; text-align:center; }
+.bstat-val { font-size:17px; font-weight:700; line-height:1; margin-bottom:2px; }
+.bstat-label { font-size:9px; color:var(--text3); letter-spacing:0.04em; }
+.bstat-divider { width:1px; height:28px; background:var(--border2); }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+.view.active { animation:fadeUp 0.25s ease; }
+@keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.15)} 100%{transform:scale(1)} }
+.pop { animation:pop 0.25s ease; }
+
+/* view/tab compat */
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+.view-content { display:none; }
+.view-content.active { display:block; animation:fadeUp 0.25s ease; }
+
+/* week summary mini cards */
+.wsday { display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px; border-radius:var(--r2); background:var(--bg2); }
+.wsday.today { background:linear-gradient(135deg,rgba(232,99,58,0.15),rgba(240,160,74,0.12)); outline:1.5px solid var(--accent); }
+.wsday-label { font-size:9px; color:var(--text3); font-weight:600; }
+.wsday-score { font-size:15px; font-weight:700; color:var(--text2); }
+.wsday-score.good { color:var(--green); }
+.wsday-score.ok { color:var(--accent2); }
+.wsday-score.miss { color:var(--text3); }
+.wsday-bar { width:100%; height:3px; background:var(--border2); border-radius:2px; overflow:hidden; }
+.wsday-bar-fill { height:100%; border-radius:2px; background:var(--green); transition:width 0.4s; }
+
+/* free exercise UI */
+.dp-ex-item { display:flex; align-items:center; gap:10px; padding:9px 12px; background:var(--bg2); border-radius:var(--r2); margin-bottom:6px; border:1px solid var(--border); transition:all 0.15s; }
+.dp-ex-item.done-item { background:rgba(91,143,212,0.08); border-color:rgba(91,143,212,0.25); }
+.dp-ex-check2 { width:24px; height:24px; border-radius:8px; border:1.5px solid var(--border2); background:var(--card); cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+.dp-ex-check2.done { background:var(--blue); border-color:var(--blue); }
+.dp-ex-info { flex:1; min-width:0; }
+.dp-ex-name2 { font-size:13px; font-weight:500; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dp-ex-detail { font-size:11px; color:var(--text3); margin-top:1px; }
+.dp-ex-del2 { color:var(--text3); cursor:pointer; font-size:16px; padding:2px 4px; transition:color 0.15s; line-height:1; background:none; border:none; }
+.dp-ex-del2:hover { color:var(--rose); }
+
+/* add exercise modal overlay */
+.ex-modal-bg { position:fixed; inset:0; background:rgba(45,37,32,0.4); z-index:500; display:flex; align-items:flex-end; justify-content:center; animation:fadeIn 0.2s ease; }
+.ex-modal { background:var(--card); border-radius:var(--r) var(--r) 0 0; padding:20px; width:100%; max-width:480px; max-height:85vh; overflow-y:auto; }
+.ex-modal-handle { width:36px; height:4px; background:var(--border2); border-radius:2px; margin:0 auto 18px; }
+.ex-modal-title { font-size:16px; font-weight:700; color:var(--text); margin-bottom:16px; }
+.ex-type-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
+.ex-type-btn { padding:10px 8px; border-radius:var(--r2); border:1.5px solid var(--border2); background:var(--bg2); color:var(--text2); font-family:'Noto Sans SC',sans-serif; font-size:12px; cursor:pointer; text-align:center; transition:all 0.15s; }
+.ex-type-btn:hover, .ex-type-btn.selected { border-color:var(--blue); background:rgba(91,143,212,0.1); color:var(--blue); }
+.ex-modal-label { font-size:11px; color:var(--text3); font-weight:600; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.08em; }
+.ex-modal-input { width:100%; background:var(--bg2); border:1.5px solid var(--border2); border-radius:var(--r3); color:var(--text); font-family:'Noto Sans SC',sans-serif; font-size:14px; padding:10px 14px; outline:none; margin-bottom:12px; }
+.ex-modal-input:focus { border-color:var(--blue); background:var(--card); }
+.ex-modal-row { display:flex; gap:8px; margin-bottom:12px; }
+.ex-modal-row .ex-modal-input { margin-bottom:0; }
+.ex-presets { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:16px; }
+.ex-preset { font-size:11px; padding:4px 10px; border-radius:20px; border:1px solid var(--border2); background:var(--bg2); color:var(--text2); cursor:pointer; transition:all 0.15s; }
+.ex-preset:hover { border-color:var(--blue); color:var(--blue); }
+.ex-modal-confirm { width:100%; padding:13px; background:var(--blue); border:none; border-radius:var(--r2); color:#fff; font-family:'Noto Sans SC',sans-serif; font-size:15px; font-weight:700; cursor:pointer; transition:opacity 0.2s; }
+.ex-modal-confirm:hover { opacity:0.88; }
+.ex-modal-cancel { width:100%; padding:10px; background:transparent; border:none; border-radius:var(--r2); color:var(--text3); font-family:'Noto Sans SC',sans-serif; font-size:13px; cursor:pointer; margin-top:6px; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div>
+      <div class="hdr-greeting" id="hdrGreeting">今天，继续努力 ✨</div>
+      <div class="hdr-title">减脂 <em>打卡</em></div>
+    </div>
+    <div class="hdr-ring">
+      <svg width="56" height="56" viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r="22" fill="none" stroke="#f0e8e0" stroke-width="5"/>
+        <circle cx="28" cy="28" r="22" fill="none" stroke="url(#hrg)" stroke-width="5"
+          stroke-linecap="round" stroke-dasharray="138" id="ringCircle" stroke-dashoffset="138"
+          style="transition:stroke-dashoffset 0.6s ease"/>
+        <defs>
+          <linearGradient id="hrg" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#e8633a"/>
+            <stop offset="100%" stop-color="#f0a04a"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="hdr-ring-center">
+        <div class="hdr-ring-pct" id="ringPct">0%</div>
+        <div class="hdr-ring-label">完成</div>
+      </div>
+    </div>
+  </div>
+  <div class="week-strip" id="weekStrip"></div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-btn active" onclick="switchView('calendar')">📅 日历</button>
+  <button class="nav-btn" onclick="switchView('stats')">📊 统计</button>
+</div>
+
+<!-- CALENDAR VIEW -->
+<div class="view-content active" id="view-calendar">
+
+  <!-- hero today card -->
+  <div style="padding:0 16px;">
+    <div class="hero-card">
+      <div class="hero-date" id="heroDate"></div>
+      <div class="hero-status" id="progressTitle">今日待打卡</div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="hero-stat-val" id="sumKcal">0</div><div class="hero-stat-label">热量 kcal</div></div>
+        <div class="hero-stat"><div class="hero-stat-val" id="sumEx">0%</div><div class="hero-stat-label">运动完成</div></div>
+        <div class="hero-stat"><div class="hero-stat-val" id="sumWater">0</div><div class="hero-stat-label">饮水 杯</div></div>
+        <div class="hero-stat"><div class="hero-stat-val" id="sumScore">0</div><div class="hero-stat-label">今日得分</div></div>
+      </div>
+      <div class="streak-pill">🔥 <span id="streakNum">0</span> 天连续打卡</div>
+    </div>
+  </div>
+
+  <div style="padding:0 16px;">
+    <!-- Calendar -->
+    <div class="cal-card">
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="calMove(-1)">‹</button>
+        <div class="cal-month-label" id="calMonthLabel"></div>
+        <button class="cal-nav-btn" onclick="calMove(1)">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend">
+        <span><i class="cal-dot meal"></i>热量</span>
+        <span><i class="cal-dot ex"></i>运动</span>
+        <span><i class="cal-dot wt"></i>体重</span>
+      </div>
+    </div>
+
+    <!-- Day Panel -->
+    <div id="dayPanel"></div>
+  </div>
+
+  <div style="height:20px"></div>
+</div>
+
+<!-- STATS VIEW -->
+<div class="view-content" id="view-stats">
+  <div style="padding:0 16px;">
+    <div class="stats-card">
+      <div class="sec-title">本周概览</div>
+      <div id="weekSummary" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px;"></div>
+    </div>
+    <div class="stats-card">
+      <div class="sec-title">体重趋势</div>
+      <canvas id="wtCanvas" height="130" style="width:100%;display:block;"></canvas>
+    </div>
+    <div class="stats-card">
+      <div class="sec-title">近期记录</div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+  <div style="height:20px"></div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div class="bottom-bar">
+  <div class="bottom-stats">
+    <div class="bstat"><div class="bstat-val" style="color:var(--accent)" id="bKcal">0</div><div class="bstat-label">KCAL</div></div>
+    <div class="bstat-divider"></div>
+    <div class="bstat"><div class="bstat-val" style="color:var(--blue)" id="bEx">0%</div><div class="bstat-label">运动</div></div>
+    <div class="bstat-divider"></div>
+    <div class="bstat"><div class="bstat-val" style="color:var(--green)" id="bWater">0</div><div class="bstat-label">饮水</div></div>
+    <div class="bstat-divider"></div>
+    <div class="bstat" onclick="jumpToToday()" style="cursor:pointer;">
+      <div class="bstat-val" style="color:var(--accent2)" id="bScore">0</div>
+      <div class="bstat-label" style="color:var(--accent2);">今日 ↑</div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ─── FOOD DATABASE ─── */
+const FOOD_DB = {
+  "白米饭":   {per:"100g",  kcal:116},
+  "糙米饭":   {per:"100g",  kcal:111},
+  "杂粮饭":   {per:"100g",  kcal:108},
+  "粥":       {per:"100g",  kcal:46},
+  "燕麦":     {per:"50g",   kcal:189},
+  "全麦吐司": {per:"片30g", kcal:79},
+  "白面包":   {per:"片30g", kcal:84},
+  "馒头":     {per:"个80g", kcal:221},
+  "包子":     {per:"个80g", kcal:185},
+  "面条":     {per:"100g熟",kcal:137},
+  "饺子":     {per:"100g",  kcal:240},
+  "红薯":     {per:"100g",  kcal:99},
+  "玉米":     {per:"根200g",kcal:216},
+  "土豆":     {per:"100g",  kcal:77},
+  "鸡胸肉":   {per:"100g",  kcal:133},
+  "鸡腿":     {per:"100g",  kcal:181},
+  "鸡蛋":     {per:"个60g", kcal:86},
+  "水煮蛋":   {per:"个60g", kcal:86},
+  "炒蛋":     {per:"个60g", kcal:100},
+  "猪肉":     {per:"100g",  kcal:395},
+  "牛肉":     {per:"100g",  kcal:125},
+  "猪里脊":   {per:"100g",  kcal:143},
+  "五花肉":   {per:"100g",  kcal:395},
+  "鱼":       {per:"100g",  kcal:113},
+  "三文鱼":   {per:"100g",  kcal:139},
+  "虾":       {per:"100g",  kcal:93},
+  "豆腐":     {per:"100g",  kcal:81},
+  "豆腐干":   {per:"100g",  kcal:146},
+  "牛奶":     {per:"250ml", kcal:135},
+  "脱脂牛奶": {per:"250ml", kcal:85},
+  "豆浆":     {per:"250ml", kcal:33},
+  "无糖豆浆": {per:"250ml", kcal:33},
+  "酸奶":     {per:"100g",  kcal:72},
+  "希腊酸奶": {per:"100g",  kcal:59},
+  "西兰花":   {per:"100g",  kcal:34},
+  "菠菜":     {per:"100g",  kcal:24},
+  "生菜":     {per:"100g",  kcal:13},
+  "黄瓜":     {per:"100g",  kcal:15},
+  "番茄":     {per:"100g",  kcal:20},
+  "青椒":     {per:"100g",  kcal:24},
+  "洋葱":     {per:"100g",  kcal:40},
+  "胡萝卜":   {per:"100g",  kcal:39},
+  "白菜":     {per:"100g",  kcal:17},
+  "青菜":     {per:"100g",  kcal:15},
+  "茄子":     {per:"100g",  kcal:21},
+  "毛豆":     {per:"100g",  kcal:131},
+  "苹果":     {per:"个200g",kcal:104},
+  "香蕉":     {per:"根120g",kcal:107},
+  "橙子":     {per:"个200g",kcal:94},
+  "葡萄":     {per:"100g",  kcal:43},
+  "西瓜":     {per:"100g",  kcal:30},
+  "草莓":     {per:"100g",  kcal:30},
+  "蓝莓":     {per:"100g",  kcal:57},
+  "核桃":     {per:"10g",   kcal:65},
+  "杏仁":     {per:"10g",   kcal:56},
+  "坚果":     {per:"一把20g",kcal:114},
+  "花生":     {per:"10g",   kcal:56},
+  "咖啡":     {per:"杯无糖",kcal:5},
+  "拿铁":     {per:"杯300ml",kcal:120},
+  "奶茶":     {per:"500ml", kcal:350},
+  "可乐":     {per:"330ml", kcal:139},
+  "蛋白粉":   {per:"勺30g", kcal:120},
+  "炒饭":     {per:"份300g",kcal:450},
+  "炒面":     {per:"份300g",kcal:420},
+  "寿司":     {per:"个30g", kcal:58},
+  "巧克力":   {per:"100g",  kcal:546},
+  "饼干":     {per:"100g",  kcal:480},
+  "蛋糕":     {per:"块100g",kcal:347},
+  "薯条":     {per:"中份",  kcal:365},
+};
+
+/* ─── MEAL CONFIG ─── */
+const MEAL_CFG = [
+  {id:'breakfast', name:'早餐', icon:'🌅', cls:'breakfast', goal:400,  sugs:['燕麦','水煮蛋','牛奶','全麦吐司','香蕉']},
+  {id:'lunch',     name:'午餐', icon:'☀️', cls:'lunch',     goal:550,  sugs:['白米饭','鸡胸肉','西兰花','虾','豆腐']},
+  {id:'dinner',    name:'晚餐', icon:'🌙', cls:'dinner',    goal:450,  sugs:['糙米饭','鱼','菠菜','番茄','豆腐']},
+  {id:'snack',     name:'加餐', icon:'🥤', cls:'snack',     goal:150,  sugs:['希腊酸奶','蓝莓','坚果','蛋白粉','苹果']},
+];
+const KCAL_GOAL = 1600;
+
+const WEEKLY_PLAN = [
+  {day:'周日',icon:'🧘',label:'拉伸恢复日',color:'ex-rest',
+   moves:[{name:'股四头肌拉伸',sets:'60秒/侧'},{name:'腘绳肌拉伸',sets:'60秒/侧'},{name:'鸽子式髋部',sets:'90秒/侧'},{name:'泡沫轴全腿放松',sets:'10分钟'},{name:'猫牛式',sets:'×10次'}]},
+  {day:'周一',icon:'🏋️',label:'臀腿力量 · 健身房',color:'ex-strength',
+   moves:[{name:'杠铃臀推/髋推',sets:'4×15'},{name:'罗马尼亚硬拉',sets:'4×12'},{name:'宽距深蹲',sets:'4×15'},{name:'坐姿腿弯举机',sets:'3×15'},{name:'弹力带侧卧蚌式',sets:'3×20'},{name:'平板支撑',sets:'3×60秒'}]},
+  {day:'周二',icon:'🏃',label:'间歇跑 · 户外',color:'ex-cardio',
+   moves:[{name:'热身快走',sets:'5分钟'},{name:'快跑45秒+慢走90秒',sets:'×8-10组'},{name:'结尾匀速快走',sets:'10分钟'},{name:'训练后拉伸',sets:'5分钟'}]},
+  {day:'周三',icon:'🏋️',label:'上肢+核心 · 健身房',color:'ex-strength',
+   moves:[{name:'哑铃推肩+侧平举',sets:'4×12超级组'},{name:'单臂划船+绳索下拉',sets:'4×12超级组'},{name:'哑铃弯举+三头下压',sets:'3×15超级组'},{name:'悬挂举腿',sets:'3×15'},{name:'俄罗斯转体',sets:'3×20'},{name:'死虫式',sets:'3×10/侧'}]},
+  {day:'周四',icon:'🦵',label:'矫正训练+HIIT · 居家',color:'ex-rehab',
+   moves:[{name:'弹力带蚌式开合',sets:'25次×3'},{name:'单腿臀桥',sets:'15次×3/腿'},{name:'弹力带侧走',sets:'20步×3'},{name:'HIIT深蹲跳',sets:'40秒×4轮'},{name:'俯身登山者',sets:'40秒×4轮'},{name:'波比跳（去跳版）',sets:'40秒×4轮'}]},
+  {day:'周五',icon:'🏋️',label:'臀腿冲刺 · 健身房',color:'ex-strength',
+   moves:[{name:'腿举机+弹力带臀踢',sets:'4×15超级组'},{name:'哑铃侧弓步+单腿臀推',sets:'4×12超级组'},{name:'腿弯举+相扑深蹲',sets:'3×15超级组'},{name:'小腿提踵',sets:'4×20'}]},
+  {day:'周六',icon:'🚴',label:'长有氧 · 户外',color:'ex-cardio',
+   moves:[{name:'快走/骑行/爬山',sets:'60-75分钟'},{name:'心率维持最大心率65-70%',sets:'全程'},{name:'挺胸收腹有意识用臀',sets:'全程'}]},
+];
+
+const QUOTES = [
+  "每一次自律，都是对未来自己最好的投资 💪",
+  "不是因为有希望才坚持，而是坚持才有希望 🔥",
+  "今天的努力，是8周后那个你的基础 ✨",
+  "臀部不发力，腿永远细不了 — 今天激活了吗？",
+  "蛋白质足够，肌肉才不会被减掉 🥩",
+  "膝盖矫正不能偷懒，这是长远健康的关键！",
+  "减脂是一场和自己的博弈，你比你想象的更强大 💫",
+];
+
+const DAYS = ['周日','周一','周二','周三','周四','周五','周六'];
+
+/* ─── STATE ─── */
+function todayKey(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+
+function defaultState(){
+  const s = { foods:{}, water:0, moves:{}, weight:null };
+  MEAL_CFG.forEach(m => s.foods[m.id] = []);
+  return s;
+}
+function loadState(){
+  try { const s=localStorage.getItem('ci_'+todayKey()); return s ? JSON.parse(s) : defaultState(); } catch(e){ return defaultState(); }
+}
+function saveState(){
+  try { localStorage.setItem('ci_'+todayKey(), JSON.stringify(ST)); } catch(e){}
+}
+function loadHist(){ try{ return JSON.parse(localStorage.getItem('ci_hist')||'{}'); }catch(e){return {};} }
+function saveHist(h){ try{ localStorage.setItem('ci_hist', JSON.stringify(h)); }catch(e){} }
+
+let ST = loadState();
+let mealOpen = {breakfast:true, lunch:false, dinner:false, snack:false};
+
+/* ─── SEARCH ─── */
+function searchFood(q){
+  q = q.trim();
+  if(!q) return [];
+  const exact = FOOD_DB[q];
+  if(exact) return [{name:q, ...exact}];
+  return Object.keys(FOOD_DB).filter(k => k.includes(q) || q.includes(k)).slice(0,5).map(k=>({name:k,...FOOD_DB[k]}));
+}
+
+/* ─── RENDER MEAL CARDS ─── */
+function renderMeals(){
+  const container = document.getElementById('mealCards');
+  container.innerHTML = '';
+  MEAL_CFG.forEach((m, mi) => {
+    const foods = ST.foods[m.id] || [];
+    const total = foods.reduce((s,f)=>s+f.kcal,0);
+    const isOpen = mealOpen[m.id];
+    const card = document.createElement('div');
+    card.className = 'meal-card' + (foods.length>0 ? ' has-food' : '');
+
+    // head
+    let headHTML = `<div class="meal-head" onclick="toggleMealOpen('${m.id}')">
+      <div class="meal-icon ${m.cls}">${m.icon}</div>
+      <div class="meal-head-info">
+        <div class="meal-head-name">${m.name}</div>
+        <div class="meal-head-sub">目标 ${m.goal} kcal · ${foods.length} 项食物</div>
+      </div>
+      <div class="meal-head-kcal">${total}<span style="font-size:11px;color:var(--muted);font-weight:400"> kcal</span></div>
+      <div class="meal-head-arrow ${isOpen?'open':''}">▼</div>
+    </div>`;
+
+    let bodyHTML = '';
+    if(isOpen){
+      // food list
+      let listHTML = '';
+      if(foods.length === 0){
+        listHTML = `<div class="empty-hint">还没有记录，在下方添加食物</div>`;
+      } else {
+        listHTML = `<div class="food-list">` + foods.map((f,fi)=>`
+          <div class="food-row">
+            <div class="food-name">${f.name}</div>
+            <div class="food-amount">${f.per}</div>
+            <div class="food-kcal-val">${f.kcal} kcal</div>
+            <button class="food-del" onclick="removeFood('${m.id}',${fi})">×</button>
+          </div>`).join('') + `</div>`;
+      }
+
+      // add area
+      const addHTML = `<div class="add-area">
+        <div class="add-row">
+          <input class="food-input" id="fi_${m.id}" placeholder="输入食物名，如：鸡胸肉、苹果…" onkeydown="if(event.key==='Enter')doAdd('${m.id}')" oninput="showSugs('${m.id}')">
+          <button class="add-btn" onclick="doAdd('${m.id}')">+ 添加</button>
+        </div>
+        <div class="suggest-wrap" id="sw_${m.id}">
+          ${m.sugs.map(s=>`<span class="sug-chip" onclick="quickAdd('${m.id}','${s}')">${s}</span>`).join('')}
+        </div>
+        <div id="nm_${m.id}" style="display:none" class="nomatch">未找到该食物，请换个名称试试</div>
+      </div>`;
+
+      bodyHTML = `<div class="meal-body">${listHTML}${addHTML}</div>`;
+    }
+
+    card.innerHTML = headHTML + bodyHTML;
+    container.appendChild(card);
+  });
+  updateKcal();
+}
+
+function toggleMealOpen(id){
+  mealOpen[id] = !mealOpen[id];
+  renderMeals();
+}
+
+function showSugs(mealId){
+  const q = document.getElementById('fi_'+mealId).value.trim();
+  const sw = document.getElementById('sw_'+mealId);
+  const nm = document.getElementById('nm_'+mealId);
+  if(!q){ nm.style.display='none'; return; }
+  const res = searchFood(q);
+  if(res.length > 0){
+    nm.style.display='none';
+    sw.innerHTML = res.map(f=>`<span class="sug-chip" onclick="quickAdd('${mealId}','${f.name}')">${f.name} · ${f.kcal}kcal/${f.per}</span>`).join('');
+  } else {
+    nm.style.display='block';
+    sw.innerHTML = '';
+  }
+}
+
+function doAdd(mealId){
+  const inp = document.getElementById('fi_'+mealId);
+  const q = inp.value.trim();
+  if(!q) return;
+  const res = searchFood(q);
+  if(res.length === 0){
+    document.getElementById('nm_'+mealId).style.display='block';
+    return;
+  }
+  addFoodToMeal(mealId, res[0]);
+  inp.value = '';
+}
+
+function quickAdd(mealId, name){
+  const f = FOOD_DB[name];
+  if(!f) return;
+  addFoodToMeal(mealId, {name, ...f});
+}
+
+function addFoodToMeal(mealId, food){
+  ST.foods[mealId].push({name:food.name, per:food.per, kcal:food.kcal});
+  saveState();
+  renderMeals();
+  updateSummary();
+}
+
+function removeFood(mealId, idx){
+  ST.foods[mealId].splice(idx,1);
+  saveState();
+  renderMeals();
+  updateSummary();
+}
+
+function updateKcal(){
+  const _s=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  let total = 0;
+  MEAL_CFG.forEach((m,i)=>{
+    const t = (ST.foods[m.id]||[]).reduce((s,f)=>s+f.kcal,0);
+    _s('pk'+i, t);
+    total += t;
+  });
+  _s('pkTotal', total);
+  _s('sumKcal', total);
+  _s('bKcal', total);
+  const pct = Math.min(Math.round(total/KCAL_GOAL*100),150);
+  const bar = document.getElementById('goalBar');
+  if(bar){ bar.style.width = Math.min(pct,100)+'%'; bar.classList.toggle('over', total > KCAL_GOAL); }
+  const pctEl = document.getElementById('goalPct');
+  if(pctEl){ pctEl.textContent = total+' / '+KCAL_GOAL; pctEl.classList.toggle('over', total > KCAL_GOAL); }
+}
+
+/* ─── WATER ─── */
+function buildWater(){
+  const c = document.getElementById('waterCups');
+  if(!c) return;
+  c.innerHTML='';
+  for(let i=0;i<8;i++){
+    const b=document.createElement('button');
+    b.className='cup-btn'+(i<ST.water?' filled':'');
+    b.textContent='💧';
+    b.onclick=()=>toggleWater(i);
+    c.appendChild(b);
+  }
+  const wf=document.getElementById('waterFilled');
+  if(wf) wf.textContent=ST.water;
+}
+function toggleWater(idx){
+  ST.water = (idx < ST.water) ? idx : idx+1;
+  saveState(); buildWater(); updateSummary();
+}
+
+/* ─── EXERCISE LOGGING (训记风格) ─── */
+let exOpen = {};
+let timerInterval = null, timerSec = 0, timerRunning = false;
+
+function buildExercise(){
+  const plan = WEEKLY_PLAN[new Date().getDay()];
+  const now = new Date();
+  const _s=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  _s('exDayLabel', plan.day + ' · ' + plan.label);
+  _s('exDateLabel', `${now.getMonth()+1}月${now.getDate()}日`);
+  if(!ST.sets) ST.sets = {};
+  plan.moves.forEach((_,i)=>{ if(!ST.sets[i]) ST.sets[i]=[{kg:'',reps:'',done:false}]; });
+
+  const c = document.getElementById('exerciseContent');
+  c.innerHTML = '';
+  const isCardioDay = plan.color==='ex-cardio'||plan.color==='ex-rest';
+
+  plan.moves.forEach((mv,i)=>{
+    const sets = ST.sets[i]||[{kg:'',reps:'',done:false}];
+    const doneSets = sets.filter(s=>s.done).length;
+    const allDone = sets.length>0 && sets.every(s=>s.done);
+    const isOpen = exOpen[i]!==false;
+
+    const card = document.createElement('div');
+    card.className='ex-move-card'+(allDone?' all-done':'');
+
+    let bodyHTML='';
+    if(isOpen){
+      if(isCardioDay){
+        bodyHTML=`<div class="ex-move-body">
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 0;">
+            <div class="move-check ${sets[0]&&sets[0].done?'done':''}" onclick="toggleCardioDone(${i})" style="width:28px;height:28px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--border);transition:all 0.2s;${sets[0]&&sets[0].done?'background:var(--blue);border-color:var(--blue);':''}">
+              ${sets[0]&&sets[0].done?'<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L10 3" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}
+            </div>
+            <span style="font-size:14px;">${mv.sets}</span>
+          </div>
+          <div class="rest-timer">
+            <div class="rest-timer-label">⏱ 休息计时</div>
+            <div class="rest-timer-display" id="td_${i}">${formatTimer()}</div>
+            <button class="rest-timer-btn ${timerRunning?'running':''}" onclick="toggleTimer(${i})">${timerRunning?'停止':'开始'}</button>
+          </div>
+        </div>`;
+      } else {
+        const rows=sets.map((s,si)=>`
+          <div class="ex-set-row">
+            <div class="ex-set-badge ${s.done?'done':''}">${si+1}</div>
+            <input class="ex-set-input" type="number" placeholder="kg" value="${s.kg}" onchange="updateSet(${i},${si},'kg',this.value)" min="0" step="0.5">
+            <input class="ex-set-input" type="number" placeholder="次" value="${s.reps}" onchange="updateSet(${i},${si},'reps',this.value)" min="0">
+            <div style="font-size:11px;color:var(--muted);text-align:center;">${s.kg&&s.reps?Math.round(parseFloat(s.kg)*parseInt(s.reps))+'kg':'-'}</div>
+            <button class="ex-set-done-btn ${s.done?'done':''}" onclick="toggleSetDone(${i},${si})">${s.done?'<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L10 3" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':'✓'}</button>
+          </div>`).join('');
+        bodyHTML=`<div class="ex-move-body">
+          <div class="ex-set-header"><span></span><span>重量</span><span>次数</span><span>容量</span><span></span></div>
+          ${rows}
+          <button class="ex-add-set-btn" onclick="addSet(${i})">+ 添加一组</button>
+          <div class="rest-timer">
+            <div class="rest-timer-label">⏱ 休息计时</div>
+            <div class="rest-timer-display" id="td_${i}">${formatTimer()}</div>
+            <button class="rest-timer-btn ${timerRunning?'running':''}" onclick="toggleTimer(${i})">${timerRunning?'停止':'开始'}</button>
+          </div>
+        </div>`;
+      }
+    }
+
+    card.innerHTML=`
+      <div class="ex-move-head" onclick="toggleExOpen(${i})">
+        <div class="ex-move-num ${allDone?'done':''}">${allDone?'✓':(i+1)}</div>
+        <div class="ex-move-title">
+          <div class="ex-move-name">${mv.name}</div>
+          <div class="ex-move-target">${mv.sets}</div>
+        </div>
+        <div class="ex-move-prog">${isCardioDay?(sets[0]&&sets[0].done?'已完成':'待完成'):(doneSets+'/'+sets.length+' 组')}</div>
+        <div class="ex-move-arrow ${isOpen?'open':''}">▼</div>
+      </div>${bodyHTML}`;
+    c.appendChild(card);
+  });
+  updateExSummary();
+}
+
+function formatTimer(){ return `${String(Math.floor(timerSec/60)).padStart(2,'0')}:${String(timerSec%60).padStart(2,'0')}`; }
+
+function toggleTimer(){
+  if(timerRunning){
+    clearInterval(timerInterval); timerRunning=false; timerSec=0;
+  } else {
+    timerRunning=true; timerSec=0;
+    timerInterval=setInterval(()=>{
+      timerSec++;
+      document.querySelectorAll('[id^="td_"]').forEach(el=>el.textContent=formatTimer());
+    },1000);
+  }
+  buildExercise();
+}
+
+function toggleExOpen(i){ exOpen[i]=exOpen[i]===false?true:false; buildExercise(); }
+function updateSet(mi,si,field,val){ ST.sets[mi][si][field]=val; saveState(); updateExSummary(); }
+function toggleSetDone(mi,si){ ST.sets[mi][si].done=!ST.sets[mi][si].done; saveState(); buildExercise(); updateSummary(); }
+function toggleCardioDone(mi){ if(!ST.sets[mi][0]) ST.sets[mi][0]={kg:'',reps:'',done:false}; ST.sets[mi][0].done=!ST.sets[mi][0].done; saveState(); buildExercise(); updateSummary(); }
+function addSet(mi){ ST.sets[mi].push({kg:'',reps:'',done:false}); saveState(); buildExercise(); }
+
+function updateExSummary(){
+  if(!ST.sets) return;
+  let ts=0,tv=0,tt=0;
+  Object.values(ST.sets).forEach(sets=>sets.forEach(s=>{ if(s.done){ ts++; if(s.kg&&s.reps){tv+=parseFloat(s.kg)*parseInt(s.reps);} tt+=90; } }));
+  const _s=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  _s('exSumSets',ts); _s('exSumVol',Math.round(tv)); _s('exSumTime',Math.round(tt/60)+"'");
+}
+
+function isExDone(){ const p=WEEKLY_PLAN[new Date().getDay()]; if(!ST.sets) return false; return p.moves.every((_,i)=>{ const s=ST.sets[i]||[]; return s.length>0&&s.every(x=>x.done); }); }
+function exPct(){ const p=WEEKLY_PLAN[new Date().getDay()]; if(!ST.sets||!p.moves.length) return 0; const tot=p.moves.reduce((s,_,i)=>s+(ST.sets[i]||[{done:false}]).length,0); const done=p.moves.reduce((s,_,i)=>s+(ST.sets[i]||[]).filter(x=>x.done).length,0); return tot?Math.round(done/tot*100):0; }
+
+/* ─── SUMMARY / SCORE ─── */
+function updateSummary(){
+  const tkey=todayKey();
+  const tst=getDayState(tkey)||{foods:{},water:0,sets:{}};
+  MEAL_CFG.forEach(m=>{ if(!tst.foods[m.id]) tst.foods[m.id]=[]; });
+  const kcalTotal=MEAL_CFG.reduce((s,m)=>(tst.foods[m.id]||[]).reduce((ss,f)=>ss+f.kcal,s),0);
+  const mealScore=Math.min(kcalTotal/KCAL_GOAL,1);
+  // ex pct from free exercises
+  const exList2=tst.exercises||[];
+  const ep=exList2.length?Math.round(exList2.filter(e=>e.done).length/exList2.length*100):0;
+  const water=tst.water||0;
+  const _set=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  _set('sumKcal',kcalTotal); _set('bKcal',kcalTotal);
+  _set('sumEx',ep+'%');      _set('bEx',ep+'%');
+  _set('sumWater',water);    _set('bWater',water);
+  const score=Math.round(mealScore*40+ep/100*40+Math.min(water/8,1)*20);
+  _set('sumScore',score);    _set('bScore',score);
+  const totalPct=Math.round((mealScore+ep/100+Math.min(water/8,1))/3*100);
+  const ring=document.getElementById('ringCircle');
+  if(ring) ring.style.strokeDashoffset=138-totalPct/100*138;
+  _set('ringPct',totalPct+'%');
+  const statusText=totalPct===100?'🎉 今日全部完成！':totalPct>50?'进行中，继续加油 💪':'今日待打卡，点击日期开始';
+  _set('progressTitle', statusText);
+  _set('progressSub', totalPct===100?'太棒了！坚持就是胜利':`还差 ${100-totalPct}% 完成今日目标`);
+  const h=loadHist(); h[tkey]={score,kcal:kcalTotal,ex:ep,water}; saveHist(h);
+  buildWeekBar();
+}
+
+/* ─── WEIGHT CHART ─── */
+function buildWeightChart(){
+  const wh=JSON.parse(localStorage.getItem('ci_wh')||'{}');
+  const keys=Object.keys(wh).sort().slice(-14);
+  const canvas=document.getElementById('wtCanvas');
+  if(!canvas) return;
+  const W=canvas.parentElement.offsetWidth||300;
+  canvas.width=W; canvas.height=130;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,130);
+  const mutedColor='#b5ada7';
+  const accentColor='#e8633a';
+  if(keys.length<1){
+    ctx.fillStyle=mutedColor; ctx.font='13px Noto Sans SC,sans-serif';
+    ctx.textAlign='center'; ctx.fillText('在日历中记录体重后显示趋势',W/2,65); return;
+  }
+  if(keys.length<2){
+    ctx.fillStyle=mutedColor; ctx.font='13px Noto Sans SC,sans-serif';
+    ctx.textAlign='center'; ctx.fillText('再记录一天即可看到趋势 📈',W/2,65); return;
+  }
+  const vals=keys.map(k=>wh[k]);
+  const minV=Math.min(...vals)-0.8, maxV=Math.max(...vals)+0.8;
+  const pad={l:42,r:14,t:14,b:28};
+  const gw=W-pad.l-pad.r, gh=130-pad.t-pad.b;
+  const toX=i=>pad.l+i*(gw/Math.max(keys.length-1,1));
+  const toY=v=>pad.t+gh-(v-minV)/(maxV-minV)*gh;
+  // grid
+  ctx.strokeStyle='rgba(45,37,32,0.06)'; ctx.lineWidth=1;
+  [0,0.5,1].forEach(f=>{
+    const y=pad.t+gh*f;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+gw,y); ctx.stroke();
+    ctx.fillStyle=mutedColor; ctx.font='10px sans-serif'; ctx.textAlign='right';
+    ctx.fillText((maxV-(maxV-minV)*f).toFixed(1), pad.l-6, y+4);
+  });
+  // area fill under line
+  ctx.beginPath();
+  vals.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+  ctx.lineTo(toX(vals.length-1),pad.t+gh);
+  ctx.lineTo(toX(0),pad.t+gh);
+  ctx.closePath();
+  const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+gh);
+  grad.addColorStop(0,'rgba(232,99,58,0.18)');
+  grad.addColorStop(1,'rgba(232,99,58,0)');
+  ctx.fillStyle=grad; ctx.fill();
+  // line
+  ctx.beginPath(); ctx.strokeStyle=accentColor; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.lineCap='round';
+  vals.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+  ctx.stroke();
+  // dots + labels
+  const step=vals.length>8?2:1;
+  vals.forEach((v,i)=>{
+    ctx.beginPath(); ctx.arc(toX(i),toY(v),4,0,Math.PI*2);
+    ctx.fillStyle='#fff'; ctx.fill();
+    ctx.strokeStyle=accentColor; ctx.lineWidth=2.5; ctx.stroke();
+    if(i%step===0 || i===vals.length-1){
+      const p=keys[i].split('-');
+      ctx.fillStyle=mutedColor; ctx.font='9px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(`${p[1]}/${p[2]}`,toX(i),128);
+    }
+  });
+  // latest value label
+  const last=vals[vals.length-1];
+  ctx.fillStyle=accentColor; ctx.font='bold 11px sans-serif'; ctx.textAlign='left';
+  ctx.fillText(last.toFixed(1)+'kg', toX(vals.length-1)+8, toY(last)+4);
+}
+
+/* ─── CALENDAR ─── */
+let calYear, calMonth, calSelected;
+function initCal(){
+  const now=new Date(); calYear=now.getFullYear(); calMonth=now.getMonth();
+  calSelected=todayKey(); buildCal();
+}
+function calMove(dir){ calMonth+=dir; if(calMonth>11){calMonth=0;calYear++;}if(calMonth<0){calMonth=11;calYear--;} buildCal(); }
+
+function buildCal(){
+  const h=loadHist(), wh=JSON.parse(localStorage.getItem('ci_wh')||'{}');
+  const MLABEL=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  document.getElementById('calMonthLabel').textContent=`${calYear}年 ${MLABEL[calMonth]}`;
+  const grid=document.getElementById('calGrid');
+  grid.innerHTML='';
+  ['一','二','三','四','五','六','日'].forEach(d=>{ const el=document.createElement('div'); el.className='cal-dow'; el.textContent=d; grid.appendChild(el); });
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const offset=firstDay===0?6:firstDay-1;
+  const dim=new Date(calYear,calMonth+1,0).getDate();
+  const prev=new Date(calYear,calMonth,0).getDate();
+  const todayStr=todayKey();
+  for(let i=0;i<offset;i++){ const el=document.createElement('div'); el.className='cal-day other-month'; el.textContent=prev-offset+1+i; grid.appendChild(el); }
+  for(let d=1;d<=dim;d++){
+    const key=`${calYear}-${calMonth+1}-${d}`;
+    const hd=h[key], wt=wh[key];
+    const el=document.createElement('div');
+    el.className='cal-day'+(key===todayStr?' today':'')+(hd||wt?' has-data':'')+(key===calSelected&&key!==todayStr?' selected':'');
+    el.innerHTML=`<span>${d}</span>`;
+    // colored dots
+    if(hd||wt){
+      const dots=document.createElement('div'); dots.className='cal-dots';
+      if(hd&&hd.kcal>0){ const dot=document.createElement('div'); dot.className='cal-dot meal'; dots.appendChild(dot); }
+      if(hd&&hd.ex>0){ const dot=document.createElement('div'); dot.className='cal-dot ex'; dots.appendChild(dot); }
+      if(wt){ const dot=document.createElement('div'); dot.className='cal-dot wt'; dots.appendChild(dot); }
+      el.appendChild(dots);
+    }
+    el.onclick=()=>{ calSelected=key; buildCal(); buildDayPanel(key); };
+    grid.appendChild(el);
+  }
+  for(let i=1;i<=42-offset-dim;i++){ const el=document.createElement('div'); el.className='cal-day other-month'; el.textContent=i; grid.appendChild(el); }
+  if(calSelected) buildDayPanel(calSelected);
+}
+
+function getDayState(key){
+  try { const s=localStorage.getItem('ci_'+key); return s?JSON.parse(s):null; } catch(e){ return null; }
+}
+function saveDayState(key, st){
+  try { localStorage.setItem('ci_'+key, JSON.stringify(st)); } catch(e){}
+  const kcalTotal=MEAL_CFG.reduce((s,m)=>(st.foods&&st.foods[m.id]||[]).reduce((ss,f)=>ss+f.kcal,s),0);
+  const mealScore=Math.min(kcalTotal/KCAL_GOAL,1);
+  // ex pct from free exercises array
+  const exList=st.exercises||[];
+  const ep=exList.length?Math.round(exList.filter(e=>e.done).length/exList.length*100):0;
+  const water=st.water||0;
+  const score=Math.round(mealScore*40+ep/100*40+Math.min(water/8,1)*20);
+  const hh=loadHist(); hh[key]={score,kcal:kcalTotal,ex:ep,water}; saveHist(hh);
+  buildWeekBar(); buildCal();
+}
+
+function buildDayPanel(key){
+  const panel=document.getElementById('dayPanel');
+  const parts=key.split('-');
+  const WDAYS=['日','一','二','三','四','五','六'];
+  const dow=new Date(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2])).getDay();
+  const isToday=(key===todayKey());
+  let st=getDayState(key)||{foods:{},water:0,sets:{},weight:null};
+  MEAL_CFG.forEach(m=>{ if(!st.foods[m.id]) st.foods[m.id]=[]; });
+  const wh=JSON.parse(localStorage.getItem('ci_wh')||'{}');
+  const wt=wh[key]||st.weight||null;
+  const h=loadHist(); const hd=h[key]||{};
+  const score=hd.score||0;
+  const plan=WEEKLY_PLAN[dow];
+
+  // meals HTML
+  const mealColors=['#e8633a','#5ab88a','#5b8fd4','#f0a04a'];
+  const mealHTML=MEAL_CFG.map((m,mi)=>{
+    const foods=st.foods[m.id]||[];
+    const total=foods.reduce((s,f)=>s+f.kcal,0);
+    const chips=foods.map((f,fi)=>`<span class="dp-chip">${f.name} <span class="dp-chip-kcal">${f.kcal}</span><span class="dp-chip-del" onclick="dpRemoveFood('${key}','${m.id}',${fi})">×</span></span>`).join('');
+    return `<div class="dp-meal-block">
+      <div class="dp-meal-name-row">
+        <span class="dp-meal-tag" style="border-left:3px solid ${mealColors[mi]};padding-left:8px;">${m.icon} ${m.name}</span>
+        <span class="dp-meal-kcal-tag">${total} kcal</span>
+      </div>
+      <div class="dp-chips">${chips||'<span style="font-size:12px;color:var(--text3);font-style:italic;">未记录</span>'}</div>
+      <div class="dp-add-row">
+        <input class="dp-input" id="dpfi_${mi}" placeholder="输入食物名…" onkeydown="if(event.key==='Enter')dpAddFood('${key}','${m.id}',${mi})" oninput="dpShowSug('${m.id}',${mi})">
+        <button class="dp-add-btn" onclick="dpAddFood('${key}','${m.id}',${mi})">添加</button>
+      </div>
+      <div class="dp-sugs" id="dpsug_${mi}">${m.sugs.map(s=>`<span class="dp-sug" onclick="dpQuickAdd('${key}','${m.id}',${mi},'${s}')">${s}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+
+  // exercise — free list
+  const exList = st.exercises || [];
+  const exDoneCount = exList.filter(e=>e.done).length;
+  const exPctVal = exList.length ? Math.round(exDoneCount/exList.length*100) : 0;
+  const exRows = exList.length === 0
+    ? `<div style="font-size:12px;color:var(--text3);font-style:italic;padding:4px 0 8px;">还没有运动记录，点击「+ 添加运动」开始</div>`
+    : exList.map((e,i)=>`
+      <div class="dp-ex-item ${e.done?'done-item':''}">
+        <div class="dp-ex-check2 ${e.done?'done':''}" onclick="dpToggleEx2('${key}',${i})">
+          ${e.done?'<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 6.5l3 3L11 3" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}
+        </div>
+        <div class="dp-ex-info">
+          <div class="dp-ex-name2">${e.name}</div>
+          <div class="dp-ex-detail">${[e.sets?e.sets+'组':null, e.reps?e.reps+'次/组':null, e.weight?e.weight+'kg':null, e.duration?e.duration+'分钟':null, e.note||null].filter(Boolean).join(' · ')||'已完成'}</div>
+        </div>
+        <button class="dp-ex-del2" onclick="dpRemoveEx('${key}',${i})">×</button>
+      </div>`).join('');
+
+  // water
+  const cups=Array(8).fill(0).map((_,i)=>`<div class="dp-cup ${i<(st.water||0)?'filled':''}" onclick="dpToggleWater('${key}',${i})">💧</div>`).join('');
+
+  // weight change
+  const prevWt=getPrevWeight(key);
+  let wtChangeHTML='';
+  if(wt&&prevWt){
+    const diff=(wt-prevWt);
+    wtChangeHTML=diff>0
+      ?`<span class="dp-wt-change up">▲ +${diff.toFixed(1)}kg</span>`
+      :`<span class="dp-wt-change down">▼ ${diff.toFixed(1)}kg</span>`;
+  }
+
+  panel.innerHTML=`<div class="day-panel">
+    <div class="dp-header">
+      <div class="dp-header-top">
+        <div class="dp-date">${parseInt(parts[1])}月${parseInt(parts[2])}日 · 周${WDAYS[dow]}${isToday?' <span style="font-size:12px;background:var(--accent);color:#fff;border-radius:10px;padding:2px 8px;">今天</span>':''}</div>
+        <div class="dp-score-badge">⭐ ${score}</div>
+      </div>
+      <div class="dp-4stats">
+        <div class="dp-stat"><div class="dp-stat-val" style="color:var(--accent)">${hd.kcal||0}</div><div class="dp-stat-label">热量</div></div>
+        <div class="dp-stat"><div class="dp-stat-val" style="color:var(--blue)">${hd.ex||0}%</div><div class="dp-stat-label">运动</div></div>
+        <div class="dp-stat"><div class="dp-stat-val" style="color:var(--green)">${st.water||0}/8</div><div class="dp-stat-label">饮水</div></div>
+        <div class="dp-stat"><div class="dp-stat-val" style="color:var(--purple)">${wt||'—'}</div><div class="dp-stat-label">体重</div></div>
+      </div>
+    </div>
+
+    <div class="dp-section">
+      <div class="dp-section-head">
+        <div class="dp-section-title">🍽 三餐记录</div>
+        <div class="dp-section-sub">${(hd.kcal||0)} / 1600 kcal</div>
+      </div>
+      ${mealHTML}
+    </div>
+
+    <div class="dp-section">
+      <div class="dp-section-head">
+        <div class="dp-section-title">💪 运动记录</div>
+        <div class="dp-section-sub">${exList.length?exDoneCount+'/'+exList.length+' 完成':''}</div>
+      </div>
+      ${exRows}
+      <button onclick="openExModal('${key}')" style="width:100%;margin-top:8px;padding:10px;background:rgba(91,143,212,0.1);border:1.5px dashed rgba(91,143,212,0.4);border-radius:var(--r2);color:var(--blue);font-family:'Noto Sans SC',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.background='rgba(91,143,212,0.18)'" onmouseout="this.style.background='rgba(91,143,212,0.1)'">＋ 添加运动</button>
+    </div>
+
+    <div class="dp-section">
+      <div class="dp-section-head">
+        <div class="dp-section-title">💧 饮水记录</div>
+        <div class="dp-section-sub">${st.water||0} / 8 杯</div>
+      </div>
+      <div class="dp-water-cups">${cups}</div>
+    </div>
+
+    <div class="dp-section">
+      <div class="dp-section-head">
+        <div class="dp-section-title">⚖️ 体重</div>
+        ${wtChangeHTML?`<div>${wtChangeHTML}</div>`:''}
+      </div>
+      <div class="dp-wt-row">
+        ${wt?`<div class="dp-wt-big">${wt}</div><div class="dp-wt-unit">kg</div>`:''}
+        <input class="dp-wt-input" id="dpwt_${key}" type="number" placeholder="${wt||'--'}" step="0.1" min="40" max="150" value="${wt||''}">
+        <button class="dp-save-btn" onclick="dpSaveWeight('${key}')">记录</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function getPrevWeight(key){
+  const wh=JSON.parse(localStorage.getItem('ci_wh')||'{}');
+  const keys=Object.keys(wh).sort();
+  const idx=keys.indexOf(key);
+  if(idx>0) return wh[keys[idx-1]];
+  return null;
+}
+
+function dpRemoveFood(key,mealId,idx){
+  let st=getDayState(key)||{foods:{},water:0,sets:{},weight:null};
+  MEAL_CFG.forEach(m=>{ if(!st.foods[m.id]) st.foods[m.id]=[]; });
+  st.foods[mealId].splice(idx,1);
+  saveDayState(key,st);
+  buildDayPanel(key);
+  if(key===todayKey()) updateSummary();
+}
+
+function dpShowSug(mealId, mi){
+  const q=document.getElementById('dpfi_'+mi).value.trim();
+  const sw=document.getElementById('dpsug_'+mi);
+  if(!q){ const m=MEAL_CFG[mi]; sw.innerHTML=m.sugs.map(s=>`<span class="dp-sug" onclick="dpQuickAdd('${calSelected}','${mealId}',${mi},'${s}')">${s}</span>`).join(''); return; }
+  const res=searchFood(q);
+  sw.innerHTML=res.length?res.map(f=>`<span class="dp-sug" onclick="dpQuickAdd('${calSelected}','${mealId}',${mi},'${f.name}')">${f.name} · ${f.kcal}kcal</span>`).join(''):`<span style="font-size:12px;color:#f87171;">未找到</span>`;
+}
+
+function dpAddFood(key,mealId,mi){
+  const inp=document.getElementById('dpfi_'+mi);
+  const q=inp.value.trim(); if(!q) return;
+  const res=searchFood(q); if(!res.length) return;
+  let st=getDayState(key)||{foods:{},water:0,sets:{},weight:null};
+  MEAL_CFG.forEach(m=>{ if(!st.foods[m.id]) st.foods[m.id]=[]; });
+  st.foods[mealId].push({name:res[0].name,per:res[0].per,kcal:res[0].kcal});
+  inp.value='';
+  saveDayState(key,st);
+  buildDayPanel(key);
+  if(key===todayKey()) updateSummary();
+}
+
+function dpQuickAdd(key,mealId,mi,name){
+  const f=FOOD_DB[name]; if(!f) return;
+  let st=getDayState(key)||{foods:{},water:0,sets:{},weight:null};
+  MEAL_CFG.forEach(m=>{ if(!st.foods[m.id]) st.foods[m.id]=[]; });
+  st.foods[mealId].push({name,per:f.per,kcal:f.kcal});
+  saveDayState(key,st);
+  buildDayPanel(key);
+  if(key===todayKey()) updateSummary();
+}
+
+function dpToggleEx2(key, idx){
+  let st=getDayState(key)||{foods:{},water:0,exercises:[],weight:null};
+  if(!st.exercises) st.exercises=[];
+  st.exercises[idx].done=!st.exercises[idx].done;
+  saveDayState(key,st); buildDayPanel(key);
+  if(key===todayKey()) updateSummary();
+}
+
+function dpRemoveEx(key, idx){
+  let st=getDayState(key)||{foods:{},water:0,exercises:[],weight:null};
+  if(!st.exercises) st.exercises=[];
+  st.exercises.splice(idx,1);
+  saveDayState(key,st); buildDayPanel(key);
+  if(key===todayKey()) updateSummary();
+}
+
+/* ─── EXERCISE MODAL ─── */
+const EX_PRESETS = {
+  '力量': ['深蹲','硬拉','卧推','哑铃推肩','引体向上','划船','臀推','弓步','平板支撑','弯举'],
+  '有氧': ['跑步','游泳','骑行','跳绳','椭圆机','快走','爬山','划船机'],
+  '拉伸': ['泡沫轴放松','髋屈肌拉伸','腘绳肌拉伸','鸽子式','猫牛式','胸椎旋转'],
+  'HIIT': ['波比跳','登山者','开合跳','深蹲跳','高抬腿','俯卧撑'],
+  '瑜伽': ['下犬式','战士一式','战士二式','婴儿式','树式','蝗虫式'],
+};
+let _exModalKey = null;
+let _exModalType = '力量';
+
+function openExModal(key){
+  _exModalKey = key;
+  _exModalType = '力量';
+  const bg = document.createElement('div');
+  bg.className = 'ex-modal-bg'; bg.id = 'exModalBg';
+  bg.onclick = e=>{ if(e.target===bg) closeExModal(); };
+  bg.innerHTML = `
+    <div class="ex-modal">
+      <div class="ex-modal-handle"></div>
+      <div class="ex-modal-title">添加运动</div>
+      <div class="ex-modal-label">运动类型</div>
+      <div class="ex-type-grid" id="exTypeGrid">
+        ${Object.keys(EX_PRESETS).map(t=>`<button class="ex-type-btn ${t==='力量'?'selected':''}" onclick="selectExType('${t}')">${t}</button>`).join('')}
+      </div>
+      <div class="ex-modal-label">常用动作</div>
+      <div class="ex-presets" id="exPresets">
+        ${EX_PRESETS['力量'].map(p=>`<span class="ex-preset" onclick="fillExName('${p}')">${p}</span>`).join('')}
+      </div>
+      <div class="ex-modal-label">动作名称</div>
+      <input class="ex-modal-input" id="exName" placeholder="如：深蹲、跑步…" />
+      <div class="ex-modal-label">组数 / 次数 / 重量（选填）</div>
+      <div class="ex-modal-row">
+        <input class="ex-modal-input" id="exSets" type="number" placeholder="组数" min="1" max="20">
+        <input class="ex-modal-input" id="exReps" type="number" placeholder="次/组" min="1" max="200">
+        <input class="ex-modal-input" id="exWeight" type="number" placeholder="kg" min="0" step="0.5">
+      </div>
+      <div class="ex-modal-label">时长（有氧选填）</div>
+      <input class="ex-modal-input" id="exDuration" type="number" placeholder="分钟" min="1" max="300">
+      <div class="ex-modal-label">备注（选填）</div>
+      <input class="ex-modal-input" id="exNote" placeholder="如：感觉不错、膝盖注意…">
+      <button class="ex-modal-confirm" onclick="confirmExModal()">✓ 添加到记录</button>
+      <button class="ex-modal-cancel" onclick="closeExModal()">取消</button>
+    </div>`;
+  document.body.appendChild(bg);
+  setTimeout(()=>document.getElementById('exName').focus(), 100);
+}
+
+function selectExType(type){
+  _exModalType = type;
+  document.querySelectorAll('.ex-type-btn').forEach(b=>b.classList.toggle('selected', b.textContent===type));
+  document.getElementById('exPresets').innerHTML = EX_PRESETS[type].map(p=>`<span class="ex-preset" onclick="fillExName('${p}')">${p}</span>`).join('');
+}
+
+function fillExName(name){
+  document.getElementById('exName').value = name;
+  document.getElementById('exName').focus();
+}
+
+function closeExModal(){
+  const bg=document.getElementById('exModalBg');
+  if(bg) bg.remove();
+}
+
+function confirmExModal(){
+  const name=(document.getElementById('exName').value||'').trim();
+  if(!name){ document.getElementById('exName').style.borderColor='var(--rose)'; return; }
+  const entry = {
+    name, type:_exModalType, done:false,
+    sets: document.getElementById('exSets').value||null,
+    reps: document.getElementById('exReps').value||null,
+    weight: document.getElementById('exWeight').value||null,
+    duration: document.getElementById('exDuration').value||null,
+    note: document.getElementById('exNote').value||null,
+  };
+  let st=getDayState(_exModalKey)||{foods:{},water:0,exercises:[],weight:null};
+  MEAL_CFG.forEach(m=>{ if(!st.foods[m.id]) st.foods[m.id]=[]; });
+  if(!st.exercises) st.exercises=[];
+  st.exercises.push(entry);
+  saveDayState(_exModalKey, st);
+  closeExModal();
+  buildDayPanel(_exModalKey);
+  if(_exModalKey===todayKey()) updateSummary();
+}
+
+function dpToggleWater(key,idx){
+  let st=getDayState(key)||{foods:{},water:0,sets:{},weight:null};
+  st.water=(idx<st.water)?idx:idx+1;
+  saveDayState(key,st);
+  buildDayPanel(key);
+  if(key===todayKey()) updateSummary();
+}
+
+function dpSaveWeight(key){
+  const v=parseFloat(document.getElementById('dpwt_'+key).value);
+  if(isNaN(v)||v<40||v>150) return;
+  const wh=JSON.parse(localStorage.getItem('ci_wh')||'{}');
+  wh[key]=v; localStorage.setItem('ci_wh',JSON.stringify(wh));
+  let st=getDayState(key)||{foods:{},water:0,sets:{},weight:null};
+  st.weight=v; saveDayState(key,st);
+  buildDayPanel(key);
+  if(key===todayKey()) updateSummary();
+}
+
+/* ─── WEEK BAR ─── */
+function buildWeekBar(){
+  const bar=document.getElementById('weekStrip');
+  if(!bar) return;
+  const now=new Date(), today=now.getDay(), h=loadHist();
+  bar.innerHTML='';
+  for(let i=1;i<=7;i++){
+    const d=new Date(now); d.setDate(now.getDate()-today+i);
+    const key=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    const isToday=(i===today), done=h[key]&&h[key].score>=60;
+    const dayIdx=i===7?0:i;
+    const div=document.createElement('div'); div.className='wday';
+    div.innerHTML=`<div class="wday-label">${DAYS[dayIdx]}</div>
+      <div class="wday-bubble ${isToday?'today':done?'done':''}">${d.getDate()}</div>
+      <div class="wday-dot ${done||isToday?'active':''}"></div>`;
+    div.onclick=()=>{ calSelected=key; const p=key.split('-'); calYear=parseInt(p[0]); calMonth=parseInt(p[1])-1; buildCal(); };
+    bar.appendChild(div);
+  }
+}
+
+/* ─── STREAK ─── */
+function buildStreak(){
+  const h=loadHist(); let s=0; const now=new Date();
+  for(let i=0;i<60;i++){
+    const d=new Date(now); d.setDate(now.getDate()-i);
+    const k=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    if(h[k]&&h[k].score>=40) s++; else if(i>0) break;
+  }
+  document.getElementById('streakNum').textContent=s;
+}
+
+/* ─── VIEW SWITCH ─── */
+function switchView(view){
+  ['calendar','stats'].forEach((v,i)=>{
+    document.querySelectorAll('.nav-btn')[i].classList.toggle('active',v===view);
+    document.getElementById('view-'+v).classList.toggle('active',v===view);
+  });
+  if(view==='stats'){ buildWeekSummary(); buildHistory(); setTimeout(buildWeightChart,50); }
+}
+
+function jumpToToday(){
+  const now=new Date();
+  calYear=now.getFullYear(); calMonth=now.getMonth();
+  calSelected=todayKey();
+  switchView('calendar');
+  buildCal();
+  setTimeout(()=>document.getElementById('dayPanel').scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+/* ─── WEEK SUMMARY ─── */
+function buildWeekSummary(){
+  const el=document.getElementById('weekSummary'); if(!el) return;
+  const h=loadHist(); const now=new Date(); const today=now.getDay();
+  const DLABELS=['日','一','二','三','四','五','六'];
+  el.innerHTML='';
+  for(let i=1;i<=7;i++){
+    const d=new Date(now); d.setDate(now.getDate()-today+i);
+    const key=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    const isToday=(i===today); const hd=h[key];
+    const score=hd?hd.score:null;
+    const scoreClass=score===null?'miss':score>=80?'good':score>=50?'ok':'miss';
+    const scoreLabel=score===null?(isToday?'今天':'—'):score;
+    const pct=score?Math.min(score,100):0;
+    const div=document.createElement('div');
+    div.className='wsday'+(isToday?' today':'');
+    div.innerHTML=`<div class="wsday-label">${DLABELS[i===7?0:i]}</div>
+      <div class="wsday-score ${scoreClass}">${scoreLabel}</div>
+      <div class="wsday-bar"><div class="wsday-bar-fill" style="width:${pct}%"></div></div>`;
+    div.onclick=()=>{ calSelected=key; const p=key.split('-'); calYear=parseInt(p[0]); calMonth=parseInt(p[1])-1; switchView('calendar'); buildCal(); };
+    el.appendChild(div);
+  }
+}
+
+/* ─── BUILD HISTORY (stats view) ─── */
+function buildHistory(){
+  const h=loadHist(), wh=JSON.parse(localStorage.getItem('ci_wh')||'{}');
+  const keys=Object.keys(h).sort().reverse().slice(0,14);
+  const c=document.getElementById('historyList');
+  if(!keys.length){ c.innerHTML='<div style="color:var(--text3);font-size:13px;text-align:center;padding:24px 0;">还没有记录，点击日历中的日期开始吧 🌱</div>'; return; }
+  c.innerHTML=keys.map(k=>{
+    const d=h[k], parts=k.split('-'), lbl=parts[1]+'/'+parts[2], wt=wh[k]?wh[k]+'kg':'—';
+    const kcalPct=Math.min((d.kcal||0)/KCAL_GOAL*100,100);
+    return `<div class="history-item" onclick="calSelected='${k}';switchView('calendar');">
+      <div><div class="history-date">${lbl}</div><div class="history-wt">${wt}</div></div>
+      <div class="history-bars">
+        <div class="hbar-row"><div class="hbar-label">热量</div><div class="hbar-bg"><div class="hbar-fill hbar-meal" style="width:${kcalPct}%"></div></div></div>
+        <div class="hbar-row"><div class="hbar-label">运动</div><div class="hbar-bg"><div class="hbar-fill hbar-ex" style="width:${d.ex||0}%"></div></div></div>
+        <div class="hbar-row"><div class="hbar-label">饮水</div><div class="hbar-bg"><div class="hbar-fill hbar-water" style="width:${Math.min((d.water||0)/8,1)*100}%"></div></div></div>
+      </div>
+      <div class="history-score">${d.score||0}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── INIT ─── */
+function init(){
+  const now=new Date();
+  const WDAYS2=['日','一','二','三','四','五','六'];
+  const el=document.getElementById('heroDate');
+  if(el) el.textContent=`${now.getMonth()+1}月${now.getDate()}日 · 星期${WDAYS2[now.getDay()]}`;
+  const gr=document.getElementById('hdrGreeting');
+  const h=now.getHours();
+  if(gr) gr.textContent = h<12?'早上好，继续加油 ✨': h<18?'下午好，坚持就是胜利 💪':'晚上好，今天做得怎么样？🌙';
+  buildWeekBar(); buildStreak(); updateSummary();
+  initCal();
+}
+
+init();
+</script>
+</body>
+</html>
+
+</body>
+</html>
